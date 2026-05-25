@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SITTA Dashboard</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div id="app" class="dashboard-page">
+      <header class="topbar">
+        <div class="brand">
+          <span class="eyebrow">SITTA</span>
+          <h1>Sistem Informasi Tiras & Transaksi</h1>
+          <p>
+            Dashboard ringkas untuk memantau stok dan pengiriman bahan ajar.
+          </p>
+        </div>
+
+        <nav aria-hidden="true"></nav>
+      </header>
+
+      <main class="dashboard-content">
+        <section class="hero-card">
+          <div>
+            <span class="eyebrow">Dashboard</span>
+            <h1>{{ greeting }}</h1>
+            <p>
+              Kelola stok bahan ajar dan cek status pengiriman langsung di
+              SITTA.
+            </p>
+          </div>
+        </section>
+
+        <section class="cards-grid">
+          <article
+            class="dashboard-card card-blue"
+            @click="goTo('stok.html')"
+            tabindex="0"
+          >
+            <div class="card-icon">📦</div>
+            <h3>Informasi Stok Bahan Ajar</h3>
+            <p>
+              Daftar stok lengkap, status ketersediaan, dan fitur edit stok
+              modern.
+            </p>
+            <span class="card-cta">Buka halaman</span>
+          </article>
+
+          <article
+            class="dashboard-card card-gold"
+            @click="goTo('tracking.html')"
+            tabindex="0"
+          >
+            <div class="card-icon">🚚</div>
+            <h3>Tracking Pengiriman</h3>
+            <p>
+              Cari nomor DO, lihat progress bar, timeline, dan tambah pengiriman
+              baru.
+            </p>
+            <span class="card-cta">Buka halaman</span>
+          </article>
+
+          <article class="dashboard-card" tabindex="0">
+            <div class="card-icon">📊</div>
+            <h3>Ringkasan Laporan</h3>
+            <p>
+              Menu laporan cepat untuk proses monitoring dan rekap bahan ajar.
+            </p>
+            <span class="card-cta">Segera hadir</span>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <script src="js/vue.min.js"></script>
+    <script>
+      new Vue({
+        el: "#app",
+        data: {
+          greeting: "",
+        },
+        mounted() {
+          const jam = new Date().getHours();
+          if (jam < 11) this.greeting = "Selamat Pagi";
+          else if (jam < 15) this.greeting = "Selamat Siang";
+          else if (jam < 18) this.greeting = "Selamat Sore";
+          else this.greeting = "Selamat Malam";
+        },
+        methods: {
+          goTo(url) {
+            window.location.href = url;
+          },
+        },
+      });
+    </script>
+  </body>
+</html>

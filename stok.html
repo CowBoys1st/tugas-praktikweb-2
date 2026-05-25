@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Stok Bahan Ajar SITTA</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div id="stok-app" class="page-layout">
+      <header class="page-header">
+        <div>
+          <span class="eyebrow">Stok Bahan Ajar</span>
+          <h1>Informasi Stok Bahan Ajar</h1>
+          <p>
+            Kelola stok, filter, dan tambah item bahan ajar dengan data
+            tersimpan.
+          </p>
+        </div>
+        <button class="btn-primary" @click="openAddModal">Tambah Data</button>
+      </header>
+
+      <section class="card">
+        <div class="filter-grid">
+          <div class="input-group">
+            <label>UT - Daerah</label>
+            <select v-model="filterUpbjj">
+              <option value="">Semua UT</option>
+              <option v-for="area in store.upbjjList" :key="area" :value="area">
+                {{ area }}
+              </option>
+            </select>
+          </div>
+
+          <div class="input-group" v-if="filterUpbjj">
+            <label>Kategori</label>
+            <select v-model="filterKategori">
+              <option value="">Semua Kategori</option>
+              <option
+                v-for="cat in availableCategories"
+                :key="cat"
+                :value="cat"
+              >
+                {{ cat }}
+              </option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label>Status Stok</label>
+            <select v-model="filterStatus">
+              <option value="all">Semua Status</option>
+              <option value="available">Tersedia</option>
+              <option value="menipis">Menipis</option>
+              <option value="habis">Habis</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label>Urutkan</label>
+            <select v-model="sortBy">
+              <option value="default">Default</option>
+              <option value="judul">Judul</option>
+              <option value="qty">Stock</option>
+              <option value="harga">Harga</option>
+            </select>
+          </div>
+
+          <button class="btn-secondary" @click="resetFilters">
+            Reset Filter
+          </button>
+        </div>
+      </section>
+
+      <section class="card table-card">
+        <div class="table-header">
+          <div>
+            <h2>Daftar Stok</h2>
+            <p>{{ filteredStok.length }} item ditemukan.</p>
+          </div>
+          <div class="small-note">
+            Gunakan tombol edit untuk memperbarui stock atau catatan.
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="stock-table">
+            <thead>
+              <tr>
+                <th>Aksi</th>
+                <th>Kode</th>
+                <th>Judul</th>
+                <th>Kategori</th>
+                <th>UT</th>
+                <th>Rak</th>
+                <th>Qty</th>
+                <th>Safety</th>
+                <th>Status</th>
+                <th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="item in filteredStok"
+                :key="item.kode"
+                @click="openEditModal(item)"
+              >
+                <td>
+                  <button class="btn-edit" @click.stop="openEditModal(item)">
+                    Edit
+                  </button>
+                </td>
+                <td>{{ item.kode }}</td>
+                <td>{{ item.judul }}</td>
+                <td>{{ item.kategori }}</td>
+                <td>{{ item.upbjj }}</td>
+                <td>{{ item.lokasiRak }}</td>
+                <td>{{ item.qty }}</td>
+                <td>{{ item.safety }}</td>
+                <td>
+                  <span :class="['badge', statusClass(item)]"
+                    >{{ statusLabel(item) }}</span
+                  >
+                </td>
+                <td v-html="item.catatanHTML"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="modal-backdrop" v-if="showAddModal || showEditModal">
+        <div
+          class="modal"
+          @click.self="showAddModal ? closeAddModal() : closeEditModal()"
+        >
+          <div class="modal-header">
+            <div>
+              <h2>
+                {{ showEditModal ? 'Edit Data Bahan Ajar' : 'Tambah Bahan Ajar'}}
+              </h2>
+              <p>
+                {{ showEditModal ? 'Perbarui data stok dan catatan.' : 'Masukkan data lengkap untuk stok baru.' }}
+              </p>
+            </div>
+            <button
+              class="btn-close"
+              @click="showAddModal ? closeAddModal() : closeEditModal()"
+            >
+              ×
+            </button>
+          </div>
+
+          <div class="modal-body">
+            <div class="form-grid">
+              <div class="input-group">
+                <label>Kode</label>
+                <input v-model="formModel.kode" placeholder="Kode bahan ajar" />
+              </div>
+
+              <div class="input-group">
+                <label>Judul</label>
+                <input
+                  v-model="formModel.judul"
+                  placeholder="Judul bahan ajar"
+                />
+              </div>
+
+              <div class="input-group">
+                <label>Kategori</label>
+                <select v-model="formModel.kategori">
+                  <option
+                    v-for="cat in store.kategoriList"
+                    :key="cat"
+                    :value="cat"
+                  >
+                    {{ cat }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="input-group">
+                <label>UT - Daerah</label>
+                <select v-model="formModel.upbjj">
+                  <option
+                    v-for="area in store.upbjjList"
+                    :key="area"
+                    :value="area"
+                  >
+                    {{ area }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="input-group">
+                <label>Lokasi Rak</label>
+                <input
+                  v-model="formModel.lokasiRak"
+                  placeholder="Contoh: R1-A3"
+                />
+              </div>
+
+              <div class="input-group">
+                <label>Qty</label>
+                <input type="number" min="0" v-model.number="formModel.qty" />
+              </div>
+
+              <div class="input-group">
+                <label>Safety</label>
+                <input
+                  type="number"
+                  min="0"
+                  v-model.number="formModel.safety"
+                />
+              </div>
+
+              <div class="input-group">
+                <label>Harga</label>
+                <input type="number" min="0" v-model.number="formModel.harga" />
+              </div>
+
+              <div class="input-group full-width">
+                <label>Catatan HTML</label>
+                <textarea
+                  v-model="formModel.catatanHTML"
+                  rows="3"
+                  placeholder="Misalnya: Edisi baru"
+                ></textarea>
+              </div>
+            </div>
+
+            <p class="error-text" v-if="validationMessage">
+              {{ validationMessage }}
+            </p>
+            <div class="modal-actions">
+              <button
+                class="btn-secondary"
+                @click="showEditModal ? closeEditModal() : closeAddModal()"
+              >
+                Batal
+              </button>
+              <button
+                class="btn-primary"
+                @click="showEditModal ? updateItem() : addItem()"
+              >
+                {{ showEditModal ? 'Update' : 'Tambah' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/vue.min.js"></script>
+    <script src="js/dataBahanAjar.js"></script>
+    <script src="js/stok-app.js"></script>
+  </body>
+</html>

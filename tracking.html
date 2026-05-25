@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Tracking SITTA</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div id="app" class="page-layout">
+      <header class="page-header">
+        <div>
+          <span class="eyebrow">Tracking Pengiriman</span>
+          <h1>Tracking Delivery Order</h1>
+          <p>
+            Cari nomor DO, cek progress terbaru, dan tambahkan pengiriman baru.
+          </p>
+        </div>
+        <button class="btn-primary" @click="openAddModal">
+          Tambah Delivery Order
+        </button>
+      </header>
+
+      <section class="card track-card">
+        <div class="input-group search-row">
+          <input
+            v-model="searchCode"
+            placeholder="Nomor DO, misal DO2025-0001"
+          />
+          <button @click="searchOrder" class="btn-secondary">Cari</button>
+        </div>
+
+        <div v-if="message" class="alert">{{ message }}</div>
+
+        <div v-if="searchResult" class="tracking-result">
+          <div class="result-header">
+            <div>
+              <h2>{{ searchResult.nama }}</h2>
+              <p class="status-chip">{{ searchResult.status }}</p>
+            </div>
+            <div class="status-badge" :class="statusBadgeClass">
+              {{ searchResult.status }}
+            </div>
+          </div>
+
+          <div class="progress">
+            <div
+              class="progress-fill"
+              :style="{ width: progressWidth + '%' }"
+            ></div>
+          </div>
+
+          <div class="detail-grid">
+            <div>
+              <span class="detail-label">Nomor DO</span>
+              <p>{{ searchResult.do }}</p>
+            </div>
+            <div>
+              <span class="detail-label">Ekspedisi</span>
+              <p>{{ searchResult.ekspedisi }}</p>
+            </div>
+            <div>
+              <span class="detail-label">Tanggal Kirim</span>
+              <p>{{ searchResult.tanggalKirim }}</p>
+            </div>
+            <div>
+              <span class="detail-label">Paket Bahan Ajar</span>
+              <p>{{ searchResult.paket }}</p>
+            </div>
+            <div>
+              <span class="detail-label">Total Harga</span>
+              <p>{{ formatCurrency(searchResult.total) }}</p>
+            </div>
+          </div>
+
+          <h3>Riwayat Perjalanan</h3>
+          <ul class="timeline">
+            <li v-for="(step, index) in searchResult.perjalanan" :key="index">
+              <strong>{{ step.waktu }}</strong>
+              <p>{{ step.keterangan }}</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <h2>DO Terbaru</h2>
+          <p>Ringkasan delivery order terbaru dari data penyimpanan.</p>
+        </div>
+        <div class="cards-grid small">
+          <article
+            class="track-summary"
+            v-for="order in recentOrders"
+            :key="order.do"
+          >
+            <div class="track-summary-header">
+              <strong>{{ order.do }}</strong>
+              <span :class="['badge', getTrackingStatusClass(order.status)]"
+                >{{ order.status }}</span
+              >
+            </div>
+            <p>{{ order.nama }}</p>
+            <p class="detail-small">
+              {{ order.paket }} • {{ order.ekspedisi }}
+            </p>
+            <p class="detail-small">{{ order.tanggalKirim }}</p>
+          </article>
+        </div>
+      </section>
+
+      <div class="modal-backdrop" v-if="showAddModal">
+        <div class="modal" @click.self="closeAddModal()">
+          <div class="modal-header">
+            <div>
+              <h2>Tambah Delivery Order</h2>
+              <p>Isi form untuk membuat nomor DO baru secara otomatis.</p>
+            </div>
+            <button class="btn-close" @click="closeAddModal()">×</button>
+          </div>
+
+          <div class="modal-body">
+            <div class="form-grid">
+              <div class="input-group">
+                <label>Nomor DO</label>
+                <input disabled :value="newTracking.do" />
+              </div>
+              <div class="input-group">
+                <label>NIM</label>
+                <input v-model="newTracking.nim" placeholder="NIM penerima" />
+              </div>
+              <div class="input-group">
+                <label>Nama</label>
+                <input v-model="newTracking.nama" placeholder="Nama penerima" />
+              </div>
+              <div class="input-group">
+                <label>Ekspedisi</label>
+                <select v-model="newTracking.ekspedisi">
+                  <option
+                    v-for="service in ekspedisiList"
+                    :key="service"
+                    :value="service"
+                  >
+                    {{ service }}
+                  </option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>Paket Bahan Ajar</label>
+                <select v-model="newTracking.paket">
+                  <option value="">Pilih Paket</option>
+                  <option
+                    v-for="paket in store.paket"
+                    :key="paket.kode"
+                    :value="paket.kode"
+                  >
+                    {{ paket.nama }}
+                  </option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>Tanggal Kirim</label>
+                <input type="date" v-model="newTracking.tanggalKirim" />
+              </div>
+              <div class="input-group">
+                <label>Total Harga</label>
+                <input disabled :value="formatCurrency(newTracking.total)" />
+              </div>
+            </div>
+
+            <div class="package-detail" v-if="paketDetail">
+              <h3>Detail Paket</h3>
+              <p>
+                <strong>{{ paketDetail.nama }}</strong> ({{ paketDetail.kode }})
+              </p>
+              <ul>
+                <li v-for="item in paketDetail.isi" :key="item">{{ item }}</li>
+              </ul>
+            </div>
+
+            <p class="error-text" v-if="message">{{ message }}</p>
+            <div class="modal-actions">
+              <button class="btn-secondary" @click="closeAddModal()">
+                Batal
+              </button>
+              <button class="btn-primary" @click="saveTracking()">
+                Simpan DO
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/vue.min.js"></script>
+    <script src="js/dataBahanAjar.js"></script>
+    <script src="js/tracking-app.js"></script>
+  </body>
+</html>
